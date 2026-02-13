@@ -1,5 +1,17 @@
 # vercel
 
+## 51.0.0
+
+### Patch Changes
+
+- non-interactive mode for link ([#14884](https://github.com/vercel/vercel/pull/14884))
+
+- Add experimental manual deployment support ([#14857](https://github.com/vercel/vercel/pull/14857))
+
+- Updated dependencies [[`6e58410ff849c281735c6acae59b3b0e86136f15`](https://github.com/vercel/vercel/commit/6e58410ff849c281735c6acae59b3b0e86136f15)]:
+  - @vercel/python@6.13.0
+  - @vercel/static-build@2.8.37
+
 ## 50.17.1
 
 ### Patch Changes
