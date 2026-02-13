@@ -8,6 +8,7 @@ import indent from '../../util/output/indent';
 import {
   getLinkedProjectField,
   postProvisionSetup,
+  validateEnvironments,
   type PostProvisionOptions,
 } from '../../util/integration/post-provision-setup';
 import type {
@@ -75,6 +76,17 @@ export async function add(
     integrationSlug = rawArg;
   }
 
+  // Validate --environment values early (before any network requests)
+  if (options.environments?.length) {
+    const envValidation = validateEnvironments(options.environments);
+    if (!envValidation.valid) {
+      output.error(
+        `Invalid environment value: ${envValidation.invalid.map(e => `"${e}"`).join(', ')}. Must be one of: production, preview, development`
+      );
+      return 1;
+    }
+  }
+
   // Note: Resource name validation happens after product selection
   // to apply product-specific validation rules
 
@@ -86,6 +98,7 @@ export async function add(
       billingPlanId,
       noConnect: options.noConnect,
       noEnvPull: options.noEnvPull,
+      environments: options.environments,
     });
   }
 

@@ -6,16 +6,37 @@ import { getLinkedProject } from '../projects/link';
 import { connectResourceToProject } from '../integration-resource/connect-resource-to-project';
 import pull from '../../commands/env/pull';
 
+const VALID_ENVIRONMENTS = ['production', 'preview', 'development'] as const;
+
 export interface PostProvisionOptions {
   noConnect?: boolean;
   noEnvPull?: boolean;
+  environments?: string[];
+}
+
+/**
+ * Validates the provided environment values against the allowed set.
+ * Returns an array of invalid values, or an empty array if all are valid.
+ */
+export function validateEnvironments(
+  environments: string[]
+): { valid: true } | { valid: false; invalid: string[] } {
+  const invalid = environments.filter(
+    env =>
+      !VALID_ENVIRONMENTS.includes(env as (typeof VALID_ENVIRONMENTS)[number])
+  );
+  if (invalid.length > 0) {
+    return { valid: false, invalid };
+  }
+  return { valid: true };
 }
 
 /**
  * Handles post-provisioning setup: prints dashboard URL, auto-connects
  * resource to the linked project (all environments), and runs env pull.
  *
- * Respects `--no-connect` (skip linking) and `--no-env-pull` (skip env pull).
+ * Respects `--no-connect` (skip linking), `--no-env-pull` (skip env pull),
+ * and `--environment` (connect to specific environments only).
  */
 export async function postProvisionSetup(
   client: Client,
@@ -42,7 +63,10 @@ export async function postProvisionSetup(
   }
 
   const { project } = linkedProject;
-  const environments = ['production', 'preview', 'development'];
+  const environments =
+    options.environments && options.environments.length > 0
+      ? options.environments
+      : ['production', 'preview', 'development'];
   output.debug(`Selected environments: ${JSON.stringify(environments)}`);
 
   output.spinner(
