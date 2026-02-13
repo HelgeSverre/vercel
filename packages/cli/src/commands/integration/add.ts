@@ -38,7 +38,33 @@ import { fetchAuthorization } from '../../util/integration/fetch-authorization';
 
 export type AddOptions = PostProvisionOptions;
 
-export async function add(
+interface AddFromFlagsInput {
+  '--name'?: string;
+  '--metadata'?: string[];
+  '--plan'?: string;
+  '--no-connect'?: boolean;
+  '--no-env-pull'?: boolean;
+}
+
+export async function addFromFlags(
+  client: Client,
+  args: string[],
+  flags: AddFromFlagsInput
+) {
+  return add(
+    client,
+    args,
+    flags['--name'],
+    flags['--metadata'],
+    flags['--plan'],
+    {
+      noConnect: flags['--no-connect'],
+      noEnvPull: flags['--no-env-pull'],
+    }
+  );
+}
+
+async function add(
   client: Client,
   args: string[],
   resourceNameArg?: string,
