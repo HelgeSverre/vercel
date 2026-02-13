@@ -192,11 +192,9 @@ export function resolveResourceName(
   const resourceName =
     resourceNameArg ?? generateDefaultResourceName(productSlug, rule.maxLength);
 
-  if (resourceNameArg !== undefined) {
-    const validationError = validateResourceName(resourceNameArg, productSlug);
-    if (validationError) {
-      return { error: validationError };
-    }
+  const validationError = validateResourceName(resourceName, productSlug);
+  if (validationError) {
+    return { error: validationError };
   }
 
   return { resourceName };

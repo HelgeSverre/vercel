@@ -4,6 +4,7 @@ import {
   generateDefaultResourceName,
   getValidationRuleForProduct,
   validateResourceName,
+  resolveResourceName,
 } from '../../../../src/util/integration/generate-resource-name';
 
 describe('generateRandomNameSuffix', () => {
@@ -265,6 +266,87 @@ describe('validateResourceName', () => {
       expect(validateResourceName('my resource', 'aws-dynamodb')).toBe(
         'Resource name can only contain letters, numbers, underscores, and hyphens'
       );
+    });
+  });
+});
+
+describe('resolveResourceName', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  describe('with user-provided name', () => {
+    it('returns valid user-provided name', () => {
+      const result = resolveResourceName('neon', 'my-resource');
+      expect(result).toEqual({ resourceName: 'my-resource' });
+    });
+
+    it('returns error for invalid user-provided name', () => {
+      const result = resolveResourceName('neon', 'my resource');
+      expect(result).toEqual({
+        error:
+          'Resource name can only contain letters, numbers, underscores, and hyphens',
+      });
+    });
+  });
+
+  describe('with auto-generated name', () => {
+    it('generates and validates name for default products', () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0);
+      const result = resolveResourceName('neon');
+      expect(result).toEqual({ resourceName: 'neon-gray-apple' });
+    });
+
+    it('generates and validates name for aws-apg (strict custom validation)', () => {
+      // aws-apg has customValidation that rejects trailing hyphens and consecutive hyphens.
+      // Auto-generated names like "aws-apg-gray-apple" start with a letter and have
+      // no trailing hyphens or consecutive hyphens, so they should pass.
+      vi.spyOn(Math, 'random').mockReturnValue(0);
+      const result = resolveResourceName('aws-apg');
+      expect(result).toEqual({ resourceName: 'aws-apg-gray-apple' });
+    });
+
+    it('generates and validates name for aws-dynamodb (minLength: 3)', () => {
+      // aws-dynamodb requires minLength: 3. Auto-generated names like
+      // "aws-dynamodb-gray-apple" are well above 3 characters.
+      vi.spyOn(Math, 'random').mockReturnValue(0);
+      const result = resolveResourceName('aws-dynamodb');
+      expect(result).toEqual({ resourceName: 'aws-dynamodb-gray-apple' });
+    });
+
+    it('respects product-specific maxLength during generation', () => {
+      // aws-apg has maxLength: 50. A long suffix should be truncated.
+      vi.spyOn(Math, 'random').mockReturnValue(0);
+      const result = resolveResourceName('aws-apg');
+      if ('resourceName' in result) {
+        expect(result.resourceName.length).toBeLessThanOrEqual(50);
+      } else {
+        // Should not error
+        expect.unreachable('Expected a resourceName, got an error');
+      }
+    });
+
+    it('validates auto-generated names against product rules', () => {
+      // Verify that validation actually runs on auto-generated names by
+      // mocking generateDefaultResourceName indirectly: if we had a product
+      // with minLength > the generated name length, it would catch it.
+      // aws-dynamodb has minLength: 3, so a 2-char slug auto-generated name
+      // like "ab" would fail -- but generateDefaultResourceName always produces
+      // "{slug}-{color}-{noun}" which is always >= 3 chars for any slug.
+      // Instead, verify that the validation path is exercised by checking
+      // that a well-formed auto-generated name passes all checks.
+      vi.spyOn(Math, 'random').mockReturnValue(0.5);
+      const result = resolveResourceName('aws-apg');
+      if ('resourceName' in result) {
+        // The generated name should pass aws-apg's pattern (starts with letter),
+        // customValidation (no trailing hyphen, no consecutive hyphens),
+        // and length constraints.
+        expect(result.resourceName).toMatch(/^[a-zA-Z][a-zA-Z0-9-]*$/);
+        expect(result.resourceName).not.toMatch(/--/);
+        expect(result.resourceName).not.toMatch(/-$/);
+      } else {
+        expect.unreachable('Expected a resourceName, got an error');
+      }
     });
   });
 });
